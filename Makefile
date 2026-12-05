@@ -48,7 +48,7 @@ clone = test -d $(1) || git clone --filter=blob:none $(2) $(1); cd $(1) && git c
 # The PSBTs every case starts from, from bitwasm-signer's committed files and Core's rpc_psbt.json (Python only)
 seeds:
 	mkdir -p third_party
-	$(call clone,$(BITWASM),https://github.com/bitwasm-project/bitwasm-signer.git,$(BITWASM_REV))
+	$(call clone,$(BITWASM),https://github.com/habakan/bitwasm-signer.git,$(BITWASM_REV))
 	$(MAKE) -C $(BITWASM)/parser build/vectors/own_p2wpkh_1in.psbt
 .PHONY: seeds
 
