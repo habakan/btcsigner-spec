@@ -159,11 +159,14 @@ down anywhere public.
 
 - **bitwasm-signer** decides as the model does on everything the model describes, which the exact
   comparison checks.
-- **SeedSigner** calls change any output our seed makes at the path the PSBT gives, showing that path
-  rather than refusing an unusual one; fills in a missing fingerprint; refuses inputs of mixed script
-  types; shows a negative fee for a transaction that cannot be mined; past 1M sats writes the totals in
-  btc and the fee in sats with no unit beside them;
-  and its review passes a sighash other than ALL, which embit's `sign_with` then declines to sign.
+- **SeedSigner** (0.8.8) calls change an output our seed makes, and refuses one at a path that does not fit the
+  inputs' or that claims our key falsely; warns of a change index far from the inputs'; fills in a missing
+  fingerprint; refuses inputs of mixed script types and outputs worth more than the inputs; past 1M sats writes the
+  totals in btc and the fee in sats with no unit beside them; and its review passes a sighash other than ALL, which
+  embit's `sign_with` then declines to sign. `make check-seedsigner` fails on it for one reason: embit 0.8.0 lets a
+  PSBTv2 output amount or script in a v0 PSBT (`rpc_invalid_53`, `rpc_invalid_54`) replace the transaction's. The
+  signature is over what the screen shows, not the transaction given. embit's master refuses such a PSBT
+  ([embit #150](https://github.com/diybitcoinhardware/embit/pull/150)), and with it there are no violations.
 - **Krux** holds one script type per wallet and refuses a PSBT of another; warns rather than refuses on
   a path mismatch, an unset fingerprint and high fees; and
   refuses outputs worth more than the inputs, a sighash other than ALL, and a PSBT it signs nothing in.

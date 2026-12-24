@@ -133,7 +133,7 @@ Each worker calls the project's real code and follows what its screens do around
 
 | signer | worker | calls | follows |
 |---|---|---|---|
-| SeedSigner | `seedsigner.py` | `PSBTParser` | `PSBTChangeDetailsView`'s change verification |
+| SeedSigner | `seedsigner.py` | `PSBTParser` | `PSBTChangeDetailsView`'s change verification and `VerifyMultisigWalletDescriptorView`'s check of a loaded descriptor |
 | Specter DIY | `specter.py` | `WalletManager.sign_psbt`, with the device modules stubbed as Specter's native tests stub them | every prompt accepted, then the confirmation screen's change, fee and warnings |
 | Coldcard | `coldcard.py` | its firmware in the desktop simulator, headless, asked over USB for the approval screen's text (`STXN_VISUALIZE`) | that screen's amounts, change and warnings; it shows no input total, so it is taken as sent + change + fee |
 | Krux | `krux.py` | `PSBTSigner`, with the device modules stubbed as Krux's own tests stub them | the sign page's warnings, then `add_signatures()` |

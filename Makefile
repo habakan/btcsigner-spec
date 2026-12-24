@@ -3,7 +3,7 @@
 BITWASM = third_party/bitwasm-signer
 BITWASM_REV = 17f2dee7828e12da99e9881da36363ec8922ddfe
 SEEDSIGNER = third_party/seedsigner
-SEEDSIGNER_REV = e0a80d4b33b8eb7fb1e9fd14a27b7cd11c7d2cd6
+SEEDSIGNER_REV = 5f7bffd48e2ebbd279216b7e5977a5dee572c972
 KRUX = third_party/krux
 KRUX_REV = 2b20e3370169731a0d89839a4113ad9a1b732078
 KRUX_EMBIT = third_party/krux-embit
