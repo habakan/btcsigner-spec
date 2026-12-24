@@ -167,9 +167,10 @@ down anywhere public.
   PSBTv2 output amount or script in a v0 PSBT (`rpc_invalid_53`, `rpc_invalid_54`) replace the transaction's. The
   signature is over what the screen shows, not the transaction given. embit's master refuses such a PSBT
   ([embit #150](https://github.com/diybitcoinhardware/embit/pull/150)), and with it there are no violations.
-- **Krux** holds one script type per wallet and refuses a PSBT of another; warns rather than refuses on
-  a path mismatch, an unset fingerprint and high fees; and
-  refuses outputs worth more than the inputs, a sighash other than ALL, and a PSBT it signs nothing in.
+- **Krux** (26.11.0) holds one script type per wallet and refuses a PSBT of another; warns rather than refuses on
+  a path mismatch, an unset fingerprint and high fees; and refuses outputs worth more than the inputs, a sighash
+  other than ALL, any OP_RETURN output, and a PSBT it signs nothing in. An output of no script type it knows, a
+  future witness version included, raises in its review, so it is not signed either.
 - **Specter DIY** (1.10.5) holds its default P2WPKH wallet and the one a config adds. It warns rather than
   refuses on inputs of an unknown wallet, inputs of several wallets, and a sighash other than ALL; takes
   input amounts from the previous transactions where the witness_utxo contradicts them; approves outputs

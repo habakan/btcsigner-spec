@@ -13,7 +13,7 @@ and Node scripts in `adapters/` hand both the same transaction and compare what 
 Every comparison starts from the same PSBTs: Bitcoin Core's `rpc_psbt.json` vectors and a set of wallet vectors,
 plus mutations of them.
 
-Adapters exist for bitwasm-signer, SeedSigner, Krux, Specter DIY, Coldcard, Coconut Vault, Bitcoin Core's wallet, libwally-core,
+Adapters exist for bitwasm-signer, SeedSigner, Krux, Specter DIY, Coldcard, Coconut Vault, Goldfish, Bitcoin Core's wallet, libwally-core,
 rust-bitcoin and bitcoinjs-lib. Each runs that project's code at the commit or version the repository pins.
 
 What a run finds in a released version of a project goes to that project privately before it is written down
