@@ -116,6 +116,10 @@ export function mutators(R) {
       ])();
       setOutput(p, at(p.outputs), spk, []);
     }],
+    ["output script changed under its derivation", (p) => {
+      const o = p.tx.outputs[at(p.tx.outputs)];
+      if (o.spk.length) { o.spk = Buffer.from(o.spk); o.spk[o.spk.length - 1] ^= 1; }
+    }],
     ["output removed", (p) => { if (p.outputs.length > 1) { p.outputs.pop(); p.tx.outputs.pop(); } }],
     ["output in a nested wallet", (p) => {
       const members = pick([[w, ZOO, LEGAL], [w, ZOO, LETTER]]);

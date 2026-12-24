@@ -16,6 +16,11 @@ COLDCARD_REV = 1ba960460692fee7ac0ec42403eeec5910942710
 COLDCARD_CFLAGS = -Wno-unused-but-set-variable -Wno-array-bounds -Wno-error=unknown-warning-option -Wno-error=deprecated-non-prototype -Wno-error=bitwise-instead-of-logical -Wno-unterminated-string-initialization -Wno-gnu-folding-constant
 BITCOINJS = third_party/bitcoinjs-lib
 BITCOINJS_REV = ab9fad5978bc1f4fb6542d1cde903d4427c3344e
+GOLDFISH = third_party/goldfish
+GOLDFISH_REV = ea643632a09493659b1713cb76df09d30a116b63
+# The libwally-core 1.6.1 that Goldfish's platformio.ini pins
+GOLDFISH_WALLY = third_party/goldfish-libwally
+GOLDFISH_WALLY_REV = f7b0a15b8d6fc79a5c4ed0123955dd482934483e
 MODEL = .lake/build/bin/signer-spec
 
 all: check
@@ -76,7 +81,19 @@ deps: seeds
 	cd $(BITCOINJS) && npm ci --ignore-scripts --no-audit --no-fund
 	uv venv -q -p 3.12 build/venv-wally
 	uv pip install -q -p build/venv-wally/bin/python --require-hashes -r adapters/requirements-wally.txt
+	$(call clone,$(GOLDFISH),https://github.com/getAlby/goldfish.git,$(GOLDFISH_REV))
+	$(call clone,$(GOLDFISH_WALLY),https://github.com/ElementsProject/libwally-core.git,$(GOLDFISH_WALLY_REV))
+	cd $(GOLDFISH_WALLY) && git submodule update --init src/secp256k1
 .PHONY: deps
+
+# Goldfish's app sources and libwally with its own flags, as its oracle/build.sh builds them
+GF = $(GOLDFISH)/firmware
+GF_APPS = $(filter-out %/qrscan.cpp,$(addprefix $(GF)/src/,$(shell grep -o '+<app/[a-z0-9_]*\.cpp>' $(GF)/platformio.ini 2>/dev/null | sort -u | sed 's/+<\(.*\)>/\1/')))
+GF_FLAGS = -O1 -g -w -fsanitize=address,undefined -fno-sanitize-recover=undefined -DWALLY_ABI_NO_ELEMENTS
+build/goldfish-review: adapters/goldfish/review.cpp Makefile
+	mkdir -p build
+	clang $(GF_FLAGS) -DBUILD_MINIMAL -I$(GF)/fuzz/wally_config -I$(GF)/lib/wally/config $(addprefix -I$(GOLDFISH_WALLY)/,. src src/ccan src/secp256k1/include) -c $(GF)/lib/wally/wally_amalgamation.c -o build/goldfish-wally.o
+	clang++ -std=gnu++17 $(GF_FLAGS) -I$(GF)/include -I$(GF)/src/app -I$(GOLDFISH_WALLY)/include $< $(GF_APPS) build/goldfish-wally.o -o $@
 
 build/rust-bitcoin-review: adapters/rust-bitcoin/src/main.rs adapters/rust-bitcoin/Cargo.lock
 	mkdir -p build
@@ -102,6 +119,10 @@ check-seedsigner: $(MODEL)
 	node adapters/seedsigner.mjs 100 1
 check-krux: $(MODEL)
 	node adapters/krux.mjs 100 1
+check-goldfish: $(MODEL) build/goldfish-review
+	rm -f build/goldfish-signed.txt
+	GOLDFISH_SIGNED=build/goldfish-signed.txt node adapters/goldfish.mjs 100 1
+	uv run -q --no-project --with-requirements adapters/requirements.txt python adapters/goldfish/signatures.py build/goldfish-signed.txt
 check-specter: $(MODEL)
 	node adapters/specter.mjs 100 1
 # Runs Coldcard's simulator headless, which needs SDL2 (brew install sdl2)
@@ -119,4 +140,4 @@ check-wally: $(MODEL)
 	node adapters/wally.mjs 100 1
 check-rust-bitcoin: $(MODEL) build/rust-bitcoin-review
 	node adapters/rust-bitcoin.mjs 100 1
-.PHONY: check-bitwasm check-seedsigner check-krux check-specter check-coldcard check-coconut check-bitcoinjs check-core check-wally check-rust-bitcoin
+.PHONY: check-bitwasm check-seedsigner check-krux check-goldfish check-specter check-coldcard check-coconut check-bitcoinjs check-core check-wally check-rust-bitcoin

@@ -2,7 +2,7 @@
 
 A model of what a Bitcoin signer decides about a transaction before signing it, in Lean 4 with no
 dependencies, proofs of what that guarantees, and a way to test any signer against it. Signers tested so
-far: bitwasm-signer, SeedSigner, Krux, Specter DIY, Coldcard and Coconut Vault, each running its own code at a pinned commit.
+far: bitwasm-signer, SeedSigner, Krux, Specter DIY, Coldcard, Coconut Vault and Goldfish, each running its own code at a pinned commit.
 Bitcoin Core's wallet and the PSBT libraries libwally-core, bitcoinjs-lib and rust-bitcoin, which other wallets are
 built on, are compared the same way.
 
@@ -10,6 +10,7 @@ built on, are compared the same way.
 make check      # build the model and check every proof
 make deps       # fetch the signers at pinned commits and set them up (needs uv, and each signer's build tools)
 make check-bitwasm check-seedsigner check-krux check-specter check-coconut check-bitcoinjs   # check-coconut also needs dart
+make check-goldfish             # needs clang and uv
 make check-core check-wally     # check-core needs bitcoind (run on regtest in a temporary datadir)
 make check-rust-bitcoin         # needs cargo
 make check-coldcard             # runs Coldcard's desktop simulator headless; needs SDL2 (brew install sdl2)
@@ -130,8 +131,9 @@ with another value, first or last, and a signer that accepts it is counted with 
 Every signer compared here refuses it.
 
 A worker whose output breaks any of the first four on purpose (verification skipped, the fee a satoshi
-off, change left out of the total) fails it. `make check-seedsigner`, `check-krux`, `check-specter`, `check-coldcard` and `check-coconut`
-run this, with each kind of wallet the signer holds. `make check-bitcoinjs` runs it on a library (below).
+off, change left out of the total) fails it. `make check-seedsigner`, `check-krux`, `check-specter`, `check-coldcard`, `check-coconut`
+and `check-goldfish` run this, with each kind of wallet the signer holds. `check-goldfish` also checks with embit every
+signature Goldfish returned, against the transaction it was given. `make check-bitcoinjs` runs it on a library (below).
 
 **Exact agreement**, for a signer whose review reports the same decisions as the model: the error, or
 the totals, the inputs signed and every output's owner. Each verdict must then be identical. This is
@@ -175,6 +177,10 @@ down anywhere public.
   paths the model treats as external: another coin type or purpose, a chain above 1, an index of 100000 or
   more, or an account no input being signed is on. Its non-EDGE firmware signs no taproot input and shows a
   taproot output of its seed as a payment.
+- **Goldfish** (`ea64363`) signs P2WPKH and the P2WSH `sortedmulti` of the descriptor it holds, all inputs of one kind,
+  with every previous transaction when there are several inputs. It refuses an output that claims our fingerprint and
+  does not verify, where the model calls it external, and change in an account no input is from. It calls change an
+  output of its wallet at an index of 100000 or more, after a warning.
 - **Bitcoin Core** (31.1) signs with descriptor wallets of the test seed and shows what `decodepsbt` reports
   after `walletprocesspsbt`. It takes each input amount from the previous transaction when the PSBT has one,
   so a witness_utxo that contradicts it changes nothing; it refuses a sighash other than the one it is asked
