@@ -40,6 +40,7 @@ adapters/
   seedsigner.py            worker running SeedSigner's PSBTParser
   krux.py                  worker running Krux's PSBTSigner under CPython
   specter.py               worker running Specter DIY's WalletManager.sign_psbt under CPython
+  goldfish/                worker over Goldfish's psbt_load() and psbt_sign(), in C++; signatures.py checks what it signed
   coldcard.py              worker driving Coldcard's desktop simulator over its USB protocol
   coconut/                 worker over Coconut Vault's coconut_lib, in Dart
   bitcoinjs-worker.mjs     worker over bitcoinjs-lib, in Node
@@ -132,10 +133,11 @@ Each worker calls the project's real code and follows what its screens do around
 
 | signer | worker | calls | follows |
 |---|---|---|---|
-| SeedSigner | `seedsigner.py` | `PSBTParser` | `PSBTChangeDetailsView`'s change verification |
+| SeedSigner | `seedsigner.py` | `PSBTParser` | `PSBTChangeDetailsView`'s change verification and `VerifyMultisigWalletDescriptorView`'s check of a loaded descriptor |
 | Specter DIY | `specter.py` | `WalletManager.sign_psbt`, with the device modules stubbed as Specter's native tests stub them | every prompt accepted, then the confirmation screen's change, fee and warnings |
 | Coldcard | `coldcard.py` | its firmware in the desktop simulator, headless, asked over USB for the approval screen's text (`STXN_VISUALIZE`) | that screen's amounts, change and warnings; it shows no input total, so it is taken as sent + change + fee |
 | Krux | `krux.py` | `PSBTSigner`, with the device modules stubbed as Krux's own tests stub them | the sign page's warnings, then `add_signatures()` |
+| Goldfish | `goldfish/review.cpp` | `psbt_load()`, `psbt_sign()` and `psbt_serialize()`, built for the desktop under ASan and UBSan | the review's error, or its totals, addresses and warnings once every input is signed |
 | Coconut Vault | `coconut/bin/review.dart` | coconut_lib | the app's `canSign` checks, the confirmation screen's output sorting, then signing |
 | Bitcoin Core | `core-worker.mjs` | `walletprocesspsbt`, `decodepsbt` on regtest | none: the fee `decodepsbt` reports stands for the screen |
 | libwally-core | `wally.py` | `psbt_sign_bip32`, `psbt_get_input_best_utxo` | none: a library has no fee function, so the sum a wallet on it would make stands for one |

@@ -2,7 +2,7 @@
 
 A model of what a Bitcoin signer decides about a transaction before signing it, in Lean 4 with no
 dependencies, proofs of what that guarantees, and a way to test any signer against it. Signers tested so
-far: bitwasm-signer, SeedSigner, Krux, Specter DIY, Coldcard and Coconut Vault, each running its own code at a pinned commit.
+far: bitwasm-signer, SeedSigner, Krux, Specter DIY, Coldcard, Coconut Vault and Goldfish, each running its own code at a pinned commit.
 Bitcoin Core's wallet and the PSBT libraries libwally-core, bitcoinjs-lib and rust-bitcoin, which other wallets are
 built on, are compared the same way.
 
@@ -10,6 +10,7 @@ built on, are compared the same way.
 make check      # build the model and check every proof
 make deps       # fetch the signers at pinned commits and set them up (needs uv, and each signer's build tools)
 make check-bitwasm check-seedsigner check-krux check-specter check-coconut check-bitcoinjs   # check-coconut also needs dart
+make check-goldfish             # needs clang and uv
 make check-core check-wally     # check-core needs bitcoind (run on regtest in a temporary datadir)
 make check-rust-bitcoin         # needs cargo
 make check-coldcard             # runs Coldcard's desktop simulator headless; needs SDL2 (brew install sdl2)
@@ -130,8 +131,9 @@ with another value, first or last, and a signer that accepts it is counted with 
 Every signer compared here refuses it.
 
 A worker whose output breaks any of the first four on purpose (verification skipped, the fee a satoshi
-off, change left out of the total) fails it. `make check-seedsigner`, `check-krux`, `check-specter`, `check-coldcard` and `check-coconut`
-run this, with each kind of wallet the signer holds. `make check-bitcoinjs` runs it on a library (below).
+off, change left out of the total) fails it. `make check-seedsigner`, `check-krux`, `check-specter`, `check-coldcard`, `check-coconut`
+and `check-goldfish` run this, with each kind of wallet the signer holds. `check-goldfish` also checks with embit every
+signature Goldfish returned, against the transaction it was given. `make check-bitcoinjs` runs it on a library (below).
 
 **Exact agreement**, for a signer whose review reports the same decisions as the model: the error, or
 the totals, the inputs signed and every output's owner. Each verdict must then be identical. This is
@@ -157,14 +159,18 @@ down anywhere public.
 
 - **bitwasm-signer** decides as the model does on everything the model describes, which the exact
   comparison checks.
-- **SeedSigner** calls change any output our seed makes at the path the PSBT gives, showing that path
-  rather than refusing an unusual one; fills in a missing fingerprint; refuses inputs of mixed script
-  types; shows a negative fee for a transaction that cannot be mined; past 1M sats writes the totals in
-  btc and the fee in sats with no unit beside them;
-  and its review passes a sighash other than ALL, which embit's `sign_with` then declines to sign.
-- **Krux** holds one script type per wallet and refuses a PSBT of another; warns rather than refuses on
-  a path mismatch, an unset fingerprint and high fees; and
-  refuses outputs worth more than the inputs, a sighash other than ALL, and a PSBT it signs nothing in.
+- **SeedSigner** (0.8.8) calls change an output our seed makes, and refuses one at a path that does not fit the
+  inputs' or that claims our key falsely; warns of a change index far from the inputs'; fills in a missing
+  fingerprint; refuses inputs of mixed script types and outputs worth more than the inputs; past 1M sats writes the
+  totals in btc and the fee in sats with no unit beside them; and its review passes a sighash other than ALL, which
+  embit's `sign_with` then declines to sign. `make check-seedsigner` fails on it for one reason: embit 0.8.0 lets a
+  PSBTv2 output amount or script in a v0 PSBT (`rpc_invalid_53`, `rpc_invalid_54`) replace the transaction's. The
+  signature is over what the screen shows, not the transaction given. embit's master refuses such a PSBT
+  ([embit #150](https://github.com/diybitcoinhardware/embit/pull/150)), and with it there are no violations.
+- **Krux** (26.11.0) holds one script type per wallet and refuses a PSBT of another; warns rather than refuses on
+  a path mismatch, an unset fingerprint and high fees; and refuses outputs worth more than the inputs, a sighash
+  other than ALL, any OP_RETURN output, and a PSBT it signs nothing in. An output of no script type it knows, a
+  future witness version included, raises in its review, so it is not signed either.
 - **Specter DIY** (1.10.5) holds its default P2WPKH wallet and the one a config adds. It warns rather than
   refuses on inputs of an unknown wallet, inputs of several wallets, and a sighash other than ALL; takes
   input amounts from the previous transactions where the witness_utxo contradicts them; approves outputs
@@ -175,6 +181,10 @@ down anywhere public.
   paths the model treats as external: another coin type or purpose, a chain above 1, an index of 100000 or
   more, or an account no input being signed is on. Its non-EDGE firmware signs no taproot input and shows a
   taproot output of its seed as a payment.
+- **Goldfish** (`ea64363`) signs P2WPKH and the P2WSH `sortedmulti` of the descriptor it holds, all inputs of one kind,
+  with every previous transaction when there are several inputs. It refuses an output that claims our fingerprint and
+  does not verify, where the model calls it external, and change in an account no input is from. It calls change an
+  output of its wallet at an index of 100000 or more, after a warning.
 - **Bitcoin Core** (31.1) signs with descriptor wallets of the test seed and shows what `decodepsbt` reports
   after `walletprocesspsbt`. It takes each input amount from the previous transaction when the PSBT has one,
   so a witness_utxo that contradicts it changes nothing; it refuses a sighash other than the one it is asked
